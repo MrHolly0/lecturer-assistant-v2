@@ -154,3 +154,10 @@
     gap: 8px;
   }
 }
+
+.presenter-shell .presenter-grid.presenter-grid--collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.presenter-grid.presenter-grid--collapsed .presenter-side {
+  display: none;
+}

@@ -1,3 +1,5 @@
+import { LectureExportButton } from "./LectureExportButton";
+import type { LiveAnnotations } from "../shared/lib/drawStrokes";
 import { TextPollResponses } from "./TextPollResponses";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -135,6 +137,12 @@ export function PresenterSessionSummary({
                 <span className="muted">Занятие проводилось без учебных групп</span>
               )}
             </div>
+            <LectureExportButton
+              courseId={courseId}
+              deckId={session.deckId}
+              title={session.lectureTitle}
+              annotations={session.annotations as LiveAnnotations}
+            />
             <dl className="session-analytics__facts">
               <Fact label="Длительность" value={formatDuration(summary.durationSeconds)} />
               <Fact label="В эфире" value={formatDuration(summary.activeDurationSeconds)} />

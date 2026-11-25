@@ -14,7 +14,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY deploy/converter/server.py /app/server.py
+COPY deploy/converter/server.py deploy/converter/slide_notes.py /app/
 
 RUN useradd --uid 10001 --create-home converter
 USER 10001:10001

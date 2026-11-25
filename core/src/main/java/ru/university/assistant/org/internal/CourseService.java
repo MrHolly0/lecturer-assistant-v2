@@ -383,6 +383,12 @@ public class CourseService implements CourseMembershipApi, CourseAccessApi {
     }
 
     @Override
+    public boolean canManageVisibleCourse(AuthenticatedUser user, UUID courseId) {
+        requireVisible(user, courseId);
+        return canManage(user, courses.findMemberRole(courseId, user.id()).orElse(null));
+    }
+
+    @Override
     public void requireManage(AuthenticatedUser user, UUID courseId) {
         ensureManage(user, courseId);
     }

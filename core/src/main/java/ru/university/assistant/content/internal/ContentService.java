@@ -172,7 +172,7 @@ public class ContentService implements StudentDeckApi {
     }
 
     public SlideDeckDetails getDeck(AuthenticatedUser user, UUID courseId, UUID deckId) {
-        courseAccess.requireVisible(user, courseId);
+        boolean includeNotes = courseAccess.canManageVisibleCourse(user, courseId);
         SlideDeckDetails deck =
                 repository
                         .findDeck(courseId, deckId)
@@ -180,7 +180,7 @@ public class ContentService implements StudentDeckApi {
                                 () ->
                                         new ResponseStatusException(
                                                 HttpStatus.NOT_FOUND, "Deck not found"));
-        return signDeck(deck);
+        return signDeck(deck, includeNotes);
     }
 
     @Override
@@ -192,7 +192,7 @@ public class ContentService implements StudentDeckApi {
                                 () ->
                                         new ResponseStatusException(
                                                 HttpStatus.NOT_FOUND, "Deck not found"));
-        return signDeck(deck);
+        return signDeck(deck, false);
     }
 
     @Override
@@ -492,7 +492,7 @@ public class ContentService implements StudentDeckApi {
         repository.deleteAttachment(courseId, lectureId, attachmentId);
     }
 
-    private SlideDeckDetails signDeck(SlideDeckDetails deck) {
+    private SlideDeckDetails signDeck(SlideDeckDetails deck, boolean includeNotes) {
         String token = signedUrls.token(deck.courseId(), deck.id());
         List<Slide> slides =
                 deck.slides().stream()
@@ -509,7 +509,7 @@ public class ContentService implements StudentDeckApi {
                                                         slide.idx(),
                                                         token),
                                                 slide.textExtract(),
-                                                slide.note()))
+                                                includeNotes ? slide.note() : null))
                         .toList();
         return new SlideDeckDetails(
                 deck.id(),

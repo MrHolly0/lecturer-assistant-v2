@@ -1,3 +1,5 @@
+from slide_notes import imported_notes
+
 import json
 import hmac
 import re
@@ -176,6 +178,8 @@ def stream_convert(job_id: str, source: Path, output_dir: Path, output_prefix: s
         render_count = min(page_count, MAX_SLIDES)
         dpi = choose_dpi(page_count, source.stat().st_size)
         warning = warning_message(page_count, render_count, dpi)
+        notes, note_warning = imported_notes(source, page_count, render_count)
+        warning = ". ".join(filter(None, (warning, note_warning))) or None
         target_dir = output_dir / output_prefix
         ensure_under(target_dir, output_dir)
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -218,6 +222,7 @@ def stream_convert(job_id: str, source: Path, output_dir: Path, output_prefix: s
                 "index": index,
                 "imageRef": f"{output_prefix}/slide-{index}.png",
                 "textExtract": text,
+                "note": notes[index - 1] if index <= len(notes) else "",
                 "placeholder": placeholder,
                 "processedSlides": processed,
                 "totalSlides": page_count,

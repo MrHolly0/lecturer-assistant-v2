@@ -163,6 +163,7 @@ export function MaterialsPage({ courseId }: { courseId: string }) {
         setPartialDeckId("");
         setPartialWarning("");
         setPartialReviewAccepted(false);
+        if (jobQuery.data.warningMessage) toast.warning(jobQuery.data.warningMessage);
         toast.success("Импорт завершён. Проверьте презентацию и сохраните лекцию.");
       }
       void qc.invalidateQueries({ queryKey: ["content", courseId, "decks"] });

@@ -132,7 +132,7 @@ class HttpSlideConversionClient implements SlideConversionClient {
                                                 slide.index(),
                                                 ref,
                                                 slide.textExtract(),
-                                                slide.placeholder()),
+                                                slide.placeholder(), slide.note()),
                                         processed,
                                         total);
                                 java.nio.file.Files.deleteIfExists(input);
@@ -263,7 +263,7 @@ class HttpSlideConversionClient implements SlideConversionClient {
                                     event.index(),
                                     event.imageRef(),
                                     event.textExtract() == null ? "" : event.textExtract(),
-                                    Boolean.TRUE.equals(event.placeholder())),
+                                    Boolean.TRUE.equals(event.placeholder()), event.note()),
                             processedSlides,
                             totalSlides);
                 }
@@ -373,6 +373,7 @@ class HttpSlideConversionClient implements SlideConversionClient {
             Integer index,
             String imageRef,
             String textExtract,
+            String note,
             Boolean placeholder,
             Boolean partial,
             String warningMessage,

@@ -4,6 +4,8 @@ import {
   Monitor,
   Pause,
   PenLine,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   QrCode,
   Square,
@@ -47,9 +49,15 @@ import { ProjectorSetup } from "./ProjectorSetup";
 import { openProjectionWindow } from "../app/projection/browserProjection";
 import { screenShare } from "../app/sharing/screenShare";
 
+import { LectureExportButton } from "./LectureExportButton";
+import type { LiveAnnotations } from "../shared/lib/drawStrokes";
+
 interface PresenterTopbarProps {
+  annotations: LiveAnnotations;
   courseId: string;
   session: LiveSession;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
   drawing: boolean;
   pausePending: boolean;
   resumePending: boolean;
@@ -70,6 +78,9 @@ interface PresenterTopbarProps {
 export function PresenterTopbar({
   courseId,
   session,
+  annotations,
+  panelOpen,
+  onTogglePanel,
   drawing,
   pausePending,
   resumePending,
@@ -228,6 +239,18 @@ export function PresenterTopbar({
               Настройка показа
             </Button>
 
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-controls="presenter-side"
+              aria-expanded={panelOpen}
+              onClick={onTogglePanel}
+              title={panelOpen ? "Свернуть панель занятия" : "Развернуть панель занятия"}
+              aria-label={panelOpen ? "Свернуть панель занятия" : "Развернуть панель занятия"}
+            >
+              {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="presenter-menu-trigger" type="button">
@@ -245,6 +268,13 @@ export function PresenterTopbar({
                   <PenLine />
                   Рисование
                 </DropdownMenuCheckboxItem>
+                <LectureExportButton
+                  menuItem
+                  courseId={courseId}
+                  deckId={session.deckId}
+                  title={session.lectureTitle}
+                  annotations={annotations}
+                />
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>На проекторе</DropdownMenuLabel>
                 <DropdownMenuRadioGroup

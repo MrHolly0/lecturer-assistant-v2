@@ -145,6 +145,7 @@ class ContentIntegrationTest {
                         get("/api/v1/courses/{courseId}/decks/{deckId}", courseId, firstDeckId)
                                 .header("Authorization", bearer(lecturerToken)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slides[0].note.content").value("Private note"))
                 .andExpect(jsonPath("$.title").value("Golden Deck"))
                 .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.slides", hasSize(2)));
@@ -603,6 +604,16 @@ class ContentIntegrationTest {
                         get("/api/v1/courses/{courseId}/decks/{deckId}", courseId, deckId)
                                 .header("Authorization", bearer(foreignToken)))
                 .andExpect(status().isForbidden());
+
+        jdbc.sql("""
+                insert into org.course_members (course_id, person_id, role)
+                select :course, id, 'STUDENT' from iam.persons where email = 'other@example.test'
+                """).param("course", courseId).update();
+        mockMvc.perform(get("/api/v1/courses/{courseId}/decks/{deckId}", courseId, deckId)
+                        .header("Authorization", bearer(foreignToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slides[0].imageUrl").isNotEmpty())
+                .andExpect(jsonPath("$.slides[0].note").doesNotExist());
     }
 
     @Test
@@ -1270,7 +1281,7 @@ class ContentIntegrationTest {
                         sink.metadata(2, 2, "RENDERING 0/2", null);
                         sink.slide(
                                 new ConvertedSlide(
-                                        1, first, "V1 golden: " + source.filename(), false),
+                                        1, first, "V1 golden: " + source.filename(), false, "Private note"),
                                 1,
                                 2);
                         sink.slide(

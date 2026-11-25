@@ -1,3 +1,4 @@
+import { LectureExportButton } from "./LectureExportButton";
 import "../styles/question-lectures.css";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
@@ -385,6 +386,12 @@ function LectureRows({
                   <Play size={16} aria-hidden="true" />
                   Провести занятие
                 </Button>
+                <LectureExportButton
+                  compact
+                  courseId={lecture.courseId}
+                  deckId={lecture.deckId}
+                  title={lecture.title}
+                />
                 <ConfirmActionButton
                   title="Архивировать лекцию?"
                   description="Лекция уйдёт в архив, её можно будет восстановить."
