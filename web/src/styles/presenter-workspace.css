@@ -155,9 +155,21 @@
   }
 }
 
-.presenter-shell .presenter-grid.presenter-grid--collapsed {
-  grid-template-columns: minmax(0, 1fr);
+.presenter-panel-dock {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
 }
-.presenter-grid.presenter-grid--collapsed .presenter-side {
+.presenter-panel-toggle {
+  min-height: 44px;
+}
+.presenter-shell .presenter-side[hidden] {
   display: none;
+}
+@media (max-width: 900px) {
+  .presenter-shell--drawing .presenter-panel-dock {
+    display: none;
+  }
 }

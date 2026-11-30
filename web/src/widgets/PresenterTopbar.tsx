@@ -4,8 +4,6 @@ import {
   Monitor,
   Pause,
   PenLine,
-  PanelRightClose,
-  PanelRightOpen,
   Play,
   QrCode,
   Square,
@@ -56,8 +54,6 @@ interface PresenterTopbarProps {
   annotations: LiveAnnotations;
   courseId: string;
   session: LiveSession;
-  panelOpen: boolean;
-  onTogglePanel: () => void;
   drawing: boolean;
   pausePending: boolean;
   resumePending: boolean;
@@ -79,8 +75,6 @@ export function PresenterTopbar({
   courseId,
   session,
   annotations,
-  panelOpen,
-  onTogglePanel,
   drawing,
   pausePending,
   resumePending,
@@ -239,18 +233,6 @@ export function PresenterTopbar({
               Настройка показа
             </Button>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-controls="presenter-side"
-              aria-expanded={panelOpen}
-              onClick={onTogglePanel}
-              title={panelOpen ? "Свернуть панель занятия" : "Развернуть панель занятия"}
-              aria-label={panelOpen ? "Свернуть панель занятия" : "Развернуть панель занятия"}
-            >
-              {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="presenter-menu-trigger" type="button">

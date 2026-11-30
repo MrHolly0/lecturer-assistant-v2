@@ -39,7 +39,6 @@ export function PresenterPage(props: { courseId: string; sessionId: string }) {
 function PresenterWorkspace({ courseId, sessionId }: { courseId: string; sessionId: string }) {
   const slideImageRef = useRef<HTMLImageElement>(null);
   const slideInFlightRef = useRef(false);
-  const [panelOpen, setPanelOpen] = useState(true);
   const [drawing, setDrawing] = useState(false);
   const [slideErrorTarget, setSlideErrorTarget] = useState<number | null>(null);
   const goRef = useRef<(idx: number) => void>(() => undefined);
@@ -300,8 +299,6 @@ function PresenterWorkspace({ courseId, sessionId }: { courseId: string; session
         commandsBlocked={commandsBlocked}
         onRefresh={() => void live.refresh()}
         annotations={optimisticAnnotations ?? (session.annotations as LiveAnnotations)}
-        panelOpen={panelOpen}
-        onTogglePanel={() => setPanelOpen((open) => !open)}
         drawing={drawing}
         pausePending={pauseMut.isPending}
         resumePending={resumeMut.isPending}
@@ -328,10 +325,7 @@ function PresenterWorkspace({ courseId, sessionId }: { courseId: string; session
         }
       />
 
-      <main
-        id="main-content"
-        className={panelOpen ? "presenter-grid" : "presenter-grid presenter-grid--collapsed"}
-      >
+      <main id="main-content" className="presenter-grid">
         <section className="presenter-main">
           <div className="presenter-stage">
             <img ref={slideImageRef} src={slideImageUrl(slide)} alt={`Слайд ${slide.idx}`} />
