@@ -1057,14 +1057,14 @@
   border-color: var(--primary);
 }
 
-.start-session-new-group {
+.study-group-input__entry--with-action {
   display: grid;
   gap: 8px;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .start-session-control,
-.start-session-new-group .ui-button {
+.study-group-input__entry--with-action .ui-button {
   min-height: 44px;
 }
 
@@ -1453,7 +1453,7 @@
     padding: 18px;
   }
 
-  .start-session-new-group {
+  .study-group-input__entry--with-action {
     grid-template-columns: minmax(0, 1fr);
   }
 

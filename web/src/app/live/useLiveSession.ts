@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/errors";
 import { readRetryDelay, retryDelayMs, shouldRetryRead } from "../api/retry";
 import { createSnapshotInvalidationReader } from "./snapshotInvalidation";
+import { publishProjectionRevision } from "../projection/projectionRevision";
 import { startPresenterPresence } from "./presenterPresence";
 import {
   connectLiveSession,
@@ -93,6 +94,11 @@ export function useLiveSession(courseId: string, sessionId: string) {
     refetchOnWindowFocus: false
   });
   const { refetch } = sessionQuery;
+  const joinCode = snapshot?.joinCode;
+  const revision = snapshot?.version;
+  useEffect(() => {
+    if (joinCode && revision !== undefined) publishProjectionRevision(joinCode, revision);
+  }, [joinCode, revision]);
   const presenceStatus = snapshot?.status ?? sessionQuery.data?.status;
   useEffect(() => {
     if (presenceStatus !== "LIVE" && presenceStatus !== "PAUSED") return;

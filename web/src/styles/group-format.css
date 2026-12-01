@@ -36,8 +36,8 @@
   text-align: right;
   font-size: 14px;
 }
-.start-session-new-group {
-  align-items: start;
+.study-group-input__entry--with-action {
+  align-items: end;
 }
 .page.group-format-page {
   max-width: 1000px;

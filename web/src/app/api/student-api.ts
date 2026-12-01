@@ -143,6 +143,7 @@ export async function getPublicStudentSession(
     const res = await publicFetch(
       `/student/sessions/${encodeURIComponent(joinCode)}?includeText=false`,
       {
+        cache: "no-store",
         signal: requestSignal
       }
     );
@@ -579,7 +580,7 @@ export function connectStudentSession(
     if (!accepted) return false;
     onDelivery?.(snapshot);
     onSnapshot(snapshot);
-    syncHistory(snapshot, sameHistory);
+    if (participantToken) syncHistory(snapshot, sameHistory);
     if (snapshot.status !== "ENDED" && snapshot.status !== "ARCHIVED") return true;
     ended = true;
     stopInvalidationRead();

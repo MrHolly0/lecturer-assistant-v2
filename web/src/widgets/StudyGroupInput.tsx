@@ -1,4 +1,12 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getGroupFormat, previewGroup, type GroupInput } from "../app/api/group-format";
 import { userErrorMessage } from "../app/api/errors";
@@ -17,8 +25,9 @@ export const StudyGroupInput = forwardRef<
     value: string;
     onChange: (value: string) => void;
     disabled?: boolean;
+    action?: ReactNode;
   }
->(function StudyGroupInput({ value, onChange, disabled }, ref) {
+>(function StudyGroupInput({ value, onChange, disabled, action }, ref) {
   const id = useId();
   const policy = useQuery({
     queryKey: ["group-format"],
@@ -99,25 +108,28 @@ export const StudyGroupInput = forwardRef<
 
   return (
     <div className="study-group-input" ref={container}>
-      <label className="field" htmlFor={id}>
-        <span>Название группы</span>
-        <Input
-          id={id}
-          value={value}
-          maxLength={120}
-          autoComplete="off"
-          placeholder="Введите название группы"
-          disabled={disabled || checking}
-          aria-describedby={message ? `${id}-message` : undefined}
-          aria-invalid={Boolean(message) && !structured}
-          onChange={(event) => {
-            generation.current++;
-            setStructured(false);
-            setMessage("");
-            onChange(event.target.value);
-          }}
-        />
-      </label>
+      <div className={action ? "study-group-input__entry--with-action" : undefined}>
+        <label className="field" htmlFor={id}>
+          <span>Название группы</span>
+          <Input
+            id={id}
+            value={value}
+            maxLength={120}
+            autoComplete="off"
+            placeholder="Введите название группы"
+            disabled={disabled || checking}
+            aria-describedby={message ? `${id}-message` : undefined}
+            aria-invalid={Boolean(message) && !structured}
+            onChange={(event) => {
+              generation.current++;
+              setStructured(false);
+              setMessage("");
+              onChange(event.target.value);
+            }}
+          />
+        </label>
+        {action}
+      </div>
       {message && (
         <p id={`${id}-message`} className="form-error" role="alert">
           {message}

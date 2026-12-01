@@ -162,6 +162,22 @@ test("focus bursts preserve a healthy or connecting SSE without extra HTTP reads
   assert.equal(states.at(-1), "CONNECTED");
 });
 
+test("public projector accepts compact slide events without requesting participant history", async () => {
+  const source = start("");
+  source.open();
+  source.snapshot({
+    sessionId: "session",
+    version: 7,
+    status: "LIVE",
+    currentSlideIdx: 3,
+    deliveryMode: "compact",
+    historyRevision: "0.1"
+  });
+  await settle();
+  assert.equal(snapshots.at(-1).currentSlideIdx, 3);
+  assert.equal(requests.length, 0);
+});
+
 test("named keepalive delivers contact on an unchanged slide without replacing UI snapshots", async () => {
   const deliveries = [];
   const connection = connectStudentSession(
