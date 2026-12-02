@@ -70,18 +70,6 @@ export async function pollShare(
 ): Promise<ShareStatus> {
   return (await apiFetch(`${await controlPath(courseId, sessionId)}/${id}`)).json();
 }
-export async function offerShare(
-  courseId: string,
-  sessionId: string,
-  id: string,
-  viewerId: string,
-  sdp: string
-) {
-  await apiFetch(`${path(courseId, sessionId)}/${id}/viewers/${viewerId}`, {
-    method: "PUT",
-    body: JSON.stringify({ sdp })
-  });
-}
 export async function stopShare(courseId: string, sessionId: string, id: string) {
   await apiFetch(`${await controlPath(courseId, sessionId)}/${id}`, { method: "DELETE" });
 }
@@ -97,25 +85,6 @@ export async function viewShare(
   );
   return res.status === 204 ? null : res.json();
 }
-export async function answerShare(
-  code: string,
-  viewerId: string,
-  token: string,
-  id: string,
-  sdp: string,
-  signal?: AbortSignal
-) {
-  await studentFetch(
-    `/student/sessions/${encodeURIComponent(code)}/screen-share/viewers/${viewerId}/${id}`,
-    {
-      method: "PUT",
-      headers: token ? { "X-Participant-Token": token } : {},
-      body: JSON.stringify({ sdp }),
-      signal
-    }
-  );
-}
-
 export async function viewProjectionShare(
   code: string,
   viewerId: string,
@@ -127,25 +96,6 @@ export async function viewProjectionShare(
     { headers: { "X-Projection-View-Token": token }, signal }
   );
   return response.status === 204 ? null : response.json();
-}
-
-export async function answerProjectionShare(
-  code: string,
-  viewerId: string,
-  token: string,
-  shareId: string,
-  sdp: string,
-  signal?: AbortSignal
-) {
-  await publicFetch(
-    `/projection/agent/view/sessions/${encodeURIComponent(code)}/screen-share/viewers/${viewerId}/${shareId}`,
-    {
-      method: "PUT",
-      headers: { "X-Projection-View-Token": token },
-      body: JSON.stringify({ sdp }),
-      signal
-    }
-  );
 }
 
 export async function uploadShareFrame(

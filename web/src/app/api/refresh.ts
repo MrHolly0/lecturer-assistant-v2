@@ -19,7 +19,7 @@ export class RefreshSupersededError extends Error {
   }
 }
 
-/** The cookie belongs to a different app account than the MAX resume hint. */
+/** The cookie belongs to a different account than the one open in this tab. */
 export class RefreshIdentityMismatchError extends Error {
   constructor() {
     super("The refreshed session belongs to a different account");
@@ -100,7 +100,8 @@ async function performRefresh(
       signal: AbortSignal.timeout(12_000),
       headers: {
         Accept: "application/json",
-        ...(mode === "max" ? { "X-Auth-Channel": "max" } : {})
+        ...(mode === "max" ? { "X-Auth-Channel": "max" } : {}),
+        ...(expectedUserId ? { "X-Expected-Account": expectedUserId } : {})
       }
     });
   } catch {
@@ -109,6 +110,7 @@ async function performRefresh(
   }
 
   if (generation !== refreshGeneration) throw new RefreshSupersededError();
+  if (response.status === 409) throw new RefreshIdentityMismatchError();
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) {
     throw new RefreshUnavailableError(`Authentication refresh returned HTTP ${response.status}`);
@@ -138,7 +140,8 @@ async function performRefresh(
   try {
     setStoredAuth({
       accessToken: data.accessToken,
-      ...(mode === "max" ? { refreshMode: "max" as const, accountId: String(data.user.id) } : {})
+      accountId: String(data.user.id),
+      ...(mode === "max" ? { refreshMode: "max" as const } : {})
     });
   } catch {
     throw new RefreshUnavailableError("Could not persist the refreshed access token");

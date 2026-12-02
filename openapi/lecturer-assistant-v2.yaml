@@ -510,7 +510,8 @@ paths:
   /courses/{courseId}/sessions/{sessionId}/screen-share/{shareId}/viewers/{viewerId}:
     put:
       operationId: offerScreenShare
-      summary: Send a gathered video-only SDP offer.
+      deprecated: true
+      summary: Direct signalling is retired. Remote viewers receive media through the server.
       tags:
         - projection
       parameters:
@@ -545,8 +546,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ShareDescription'
       responses:
-        '204':
-          description: Completed.
+        "410":
+          description: Direct signalling is retired.
         '403':
           description: Current access denied.
         '409':
@@ -593,7 +594,8 @@ paths:
   /student/sessions/{joinCode}/screen-share/viewers/{viewerId}/{shareId}:
     put:
       operationId: answerScreenShare
-      summary: Send a gathered SDP answer for this viewer.
+      deprecated: true
+      summary: Direct signalling is retired. Remote viewers receive media through the server.
       tags:
         - projection
       parameters:
@@ -626,8 +628,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ShareDescription'
       responses:
-        '204':
-          description: Completed.
+        "410":
+          description: Direct signalling is retired.
         '403':
           description: Current access denied.
         '409':
@@ -858,7 +860,15 @@ paths:
             type: string
             enum: [browser, max]
             default: browser
+        - in: header
+          name: X-Expected-Account
+          description: Account already open in this tab, when known.
+          schema:
+            type: string
+            format: uuid
       responses:
+        "409":
+          description: Cookie belongs to a different account. No credentials were issued or rotated.
         "200":
           description: Refreshed tokens.
           headers:
@@ -3784,7 +3794,8 @@ paths:
     put:
       operationId: answerProjectionMediaViewer
       tags: [projection]
-      summary: Send only this public receiver's WebRTC answer. No host controls or staff data access.
+      deprecated: true
+      summary: Direct signalling is retired. Remote viewers receive media through the server.
       security:
         - projectionView: []
       parameters:
@@ -3812,14 +3823,12 @@ paths:
             schema:
               $ref: "#/components/schemas/ShareDescription"
       responses:
-        "204":
-          description: Public receiver answer accepted.
         "401":
           description: Invalid or expired output grant.
         "403":
           description: Wrong session, viewer or revoked permissions.
         "410":
-          description: Screen share has ended.
+          description: Direct signalling is retired.
 
   /courses/{courseId}/sessions/{sessionId}/screen-share/{shareId}/frame:
     put:
@@ -4965,6 +4974,10 @@ components:
           format: date-time
         paused:
           type: boolean
+        viewerCount:
+          type: integer
+          minimum: 0
+          description: Number of active remote viewers when reported by the media provider.
         peers:
           type: array
           items:

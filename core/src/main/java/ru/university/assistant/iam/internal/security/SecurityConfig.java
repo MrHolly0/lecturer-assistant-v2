@@ -122,7 +122,8 @@ class SecurityConfig {
                         "X-Participant-Token",
                         "X-Projection-View-Token",
                         "X-Lecture-Control-Token",
-                        "X-Auth-Channel"));
+                        "X-Auth-Channel",
+                        "X-Expected-Account"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

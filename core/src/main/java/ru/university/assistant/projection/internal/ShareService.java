@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -24,7 +25,6 @@ import ru.university.assistant.live.api.SessionStatus;
 import ru.university.assistant.live.api.SessionStateChanged;
 import ru.university.assistant.live.api.MediaViewingAccessApi.ViewerAccess;
 import ru.university.assistant.org.api.CourseAccessApi;
-import ru.university.assistant.projection.api.ShareContracts.Peer;
 import ru.university.assistant.projection.api.ShareContracts.Status;
 import ru.university.assistant.projection.api.ShareContracts.Viewer;
 
@@ -39,20 +39,19 @@ public class ShareService {
     private final CourseAccessApi courses;
     private final LiveSessionAccessApi sessions;
     private final AccountStateApi accounts;
-    private final ShareIceConfiguration ice;
     private final ShareCapacityProperties capacity;
 
     public ShareService(Clock clock, CourseAccessApi courses, LiveSessionAccessApi sessions,
-            AccountStateApi accounts, ShareIceConfiguration ice) {
-        this(clock, courses, sessions, accounts, ice, new ShareCapacityProperties(), null);
+            AccountStateApi accounts) {
+        this(clock, courses, sessions, accounts, new ShareCapacityProperties(), null);
     }
 
     @Autowired
     ShareService(Clock clock, CourseAccessApi courses, LiveSessionAccessApi sessions,
-            AccountStateApi accounts, ShareIceConfiguration ice,
+            AccountStateApi accounts,
             ShareCapacityProperties capacity, MeterRegistry meters) {
         this.clock = clock; this.courses = courses; this.sessions = sessions;
-        this.accounts = accounts; this.ice = ice; this.capacity = capacity;
+        this.accounts = accounts; this.capacity = capacity;
         if (meters != null) {
             meters.gauge("projection.rooms", rooms, Map::size);
             meters.gauge("projection.frame.bytes", frameBytes);
@@ -97,11 +96,8 @@ public class ShareService {
         Room room = ownerRoom(user, sessionId, shareId);
         synchronized (room) {
             requireCurrent(room);
-            ViewerState viewer = viewer(room, viewerId);
-            if (viewer.offer != null && !viewer.offer.equals(sdp)) {
-                throw error(HttpStatus.CONFLICT, "Предложение уже отправлено");
-            }
-            viewer.offer = sdp;
+            viewer(room, viewerId);
+            throw directSignallingRetired();
         }
     }
 
@@ -136,7 +132,7 @@ public class ShareService {
             }
             if (!viewer.personId.equals(access.personId())) throw error(HttpStatus.FORBIDDEN, "Чужое подключение");
             viewer.seenAt = now();
-            return new Viewer(room.id, viewer.offer, session.status() == SessionStatus.PAUSED, ice.servers());
+            return new Viewer(room.id, null, session.status() == SessionStatus.PAUSED, List.of());
         }
     }
 
@@ -148,11 +144,7 @@ public class ShareService {
             requireCurrent(room);
             ViewerState viewer = viewer(room, viewerId);
             if (!viewer.personId.equals(access.personId())) throw error(HttpStatus.FORBIDDEN, "Чужое подключение");
-            if (viewer.offer == null) throw error(HttpStatus.CONFLICT, "Предложение ещё не получено");
-            if (viewer.answer != null && !viewer.answer.equals(sdp)) {
-                throw error(HttpStatus.CONFLICT, "Ответ уже отправлен");
-            }
-            viewer.answer = sdp; viewer.seenAt = now();
+            throw directSignallingRetired();
         }
     }
 
@@ -308,8 +300,7 @@ public class ShareService {
     }
     private Status status(Room room, boolean paused) {
         return new Status(room.id, room.name, room.leaseUntil, paused,
-                room.viewers.entrySet().stream().map(entry -> new Peer(entry.getKey(), entry.getValue().offer,
-                        entry.getValue().answer)).toList(), ice.servers());
+                List.of(), List.of(), room.viewers.size());
     }
     private void expire() {
         for (Room room : rooms.values()) synchronized (room) {
@@ -320,6 +311,9 @@ public class ShareService {
         room.viewers.values().removeIf(viewer -> viewer.seenAt.isBefore(now().minusSeconds(8)));
     }
     private Instant now() { return clock.instant(); }
+    private static ResponseStatusException directSignallingRetired() {
+        return error(HttpStatus.GONE, "Демонстрация передаётся через сервер");
+    }
     private static void validateSdp(String sdp) {
         if (sdp == null || sdp.length() > 65536 || !sdp.startsWith("v=0") || !sdp.contains("m=video")) {
             throw error(HttpStatus.BAD_REQUEST, "Некорректное описание видеопотока");
@@ -346,7 +340,6 @@ public class ShareService {
     private static final class ViewerState {
         final UUID personId;
         Instant seenAt;
-        String offer, answer;
         ViewerState(Instant seenAt, UUID personId) { this.seenAt = seenAt; this.personId = personId; }
     }
 }

@@ -23,8 +23,11 @@ export interface StudentCabinet {
   historyOffset: number;
 }
 
-export async function getStudentCabinet(offset = 0): Promise<StudentCabinet> {
-  const response = await apiFetch(`/me/student-cabinet?limit=20&offset=${offset}`);
+export async function getStudentCabinet(offset = 0, signal?: AbortSignal): Promise<StudentCabinet> {
+  const response = await apiFetch(`/me/student-cabinet?limit=20&offset=${offset}`, {
+    signal,
+    cache: "no-store"
+  });
   return response.json() as Promise<StudentCabinet>;
 }
 

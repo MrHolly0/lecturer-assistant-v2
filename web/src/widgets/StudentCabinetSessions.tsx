@@ -47,11 +47,11 @@ function SessionRow({ session, history = false }: { session: CabinetSession; his
   );
 }
 
-export function StudentCabinetSessions() {
+export function StudentCabinetSessions({ personId }: { personId: string }) {
   const [offset, setOffset] = useState(0);
   const query = useQuery({
-    queryKey: ["student-cabinet", offset],
-    queryFn: () => getStudentCabinet(offset),
+    queryKey: ["student-cabinet", personId, offset],
+    queryFn: ({ signal }) => getStudentCabinet(offset, signal),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true
   });

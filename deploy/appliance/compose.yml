@@ -29,8 +29,8 @@ services:
       - kubeconfig:/output
       - ${APPLIANCE_STATE:?Run init first}/registries.yaml:/etc/rancher/k3s/registries.yaml:ro
     ports:
-      - "${MEDIA_BIND:-0.0.0.0}:7881:7881/tcp"
-      - "${MEDIA_BIND:-0.0.0.0}:7882:7882/udp"
+      - "${MEDIA_BIND:-127.0.0.1}:7881:7881/tcp"
+      - "${MEDIA_BIND:-127.0.0.1}:7882:7882/udp"
     healthcheck:
       test: [CMD, kubectl, get, --raw=/readyz]
       interval: 10s

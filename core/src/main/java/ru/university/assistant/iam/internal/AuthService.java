@@ -248,7 +248,7 @@ public class AuthService implements EphemeralPersonApi {
     }
 
     @Transactional
-    public AuthTokens refresh(String refreshToken) {
+    public AuthTokens refresh(String refreshToken, UUID expectedAccount) {
         String hash = TokenHasher.sha256(refreshToken);
         UUID personId =
                 refreshTokens
@@ -257,6 +257,9 @@ public class AuthService implements EphemeralPersonApi {
                                 () ->
                                         new ResponseStatusException(
                                                 HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+        if (expectedAccount != null && !expectedAccount.equals(personId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Account changed");
+        }
         // All authentication mutations take person -> credential locks in this order.
         // A concurrent password/role change cannot leave a newly rotated cookie unrevoked.
         PersonRecord person = persons.lock(personId);

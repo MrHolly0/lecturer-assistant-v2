@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -144,7 +145,10 @@ class MaxAuthIntegrationTest {
                 .header("Access-Control-Request-Headers", "X-Auth-Channel"))
                 .andExpect(status().isForbidden());
         login(signed(9901, Instant.now().minus(Duration.ofHours(2))), 401);
-        var rotated = mockMvc.perform(post("/api/v1/auth/refresh")
+        mockMvc.perform(post("/api/v1/auth/refresh").header("X-Auth-Channel", "max")
+                .header("X-Expected-Account", UUID.randomUUID()).cookie(initial))
+                .andExpect(status().isConflict()).andExpect(header().doesNotExist("Set-Cookie"));
+        var rotated = mockMvc.perform(post("/api/v1/auth/refresh").header("X-Expected-Account", maxPerson)
                 .header("X-Auth-Channel", "max").cookie(initial, browserCookie))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(maxPerson))
                 .andReturn().getResponse();

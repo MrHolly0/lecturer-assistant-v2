@@ -1,7 +1,7 @@
 import type { components } from "./schema";
 import { expireStoredAuth, getStoredAuth } from "../auth";
 import { apiFetch, ApiError } from "./http";
-import { invalidatePendingAuthRefresh, refreshAuthSession } from "./refresh";
+import { captureAuthTransition, invalidatePendingAuthRefresh, refreshAuthSession } from "./refresh";
 import { newOperationKey } from "./operation-key";
 import { parseRetryAfter } from "./errors";
 
@@ -145,6 +145,7 @@ export function uploadDeck(
   onProgress: (progress: number) => void,
   operationKey = newOperationKey()
 ): Promise<ImportJob> {
+  const ensureCurrent = captureAuthTransition();
   const form = new FormData();
   form.append("title", title);
   form.append("file", file);
@@ -167,14 +168,11 @@ export function uploadDeck(
       };
       xhr.onload = async () => {
         if (xhr.status === 401 && !retried && requestToken) {
-          const currentToken = getStoredAuth()?.accessToken ?? null;
-          if (currentToken && currentToken !== requestToken) {
-            send(true);
-            return;
-          }
-
           try {
-            if (await refreshAuthSession()) {
+            ensureCurrent();
+            const currentToken = getStoredAuth()?.accessToken ?? null;
+            if ((currentToken && currentToken !== requestToken) || (await refreshAuthSession())) {
+              ensureCurrent();
               send(true);
               return;
             }

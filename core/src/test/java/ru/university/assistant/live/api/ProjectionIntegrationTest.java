@@ -827,11 +827,11 @@ class ProjectionIntegrationTest extends LiveFlowTestBase {
         json(put("/api/v1/courses/{course}/sessions/{session}/screen-share/{share}/viewers/{viewer}",
                 courseId, sessionId, shareId, viewerId).header("Authorization", "Bearer " + lecturerToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("sdp", sdp))), 204);
-        assertEquals(sdp, json(get(viewerPath).header("X-Projection-View-Token", grant), 200).get("offer").asText());
+                .content(objectMapper.writeValueAsString(Map.of("sdp", sdp))), 410);
+        assertTrue(json(get(viewerPath).header("X-Projection-View-Token", grant), 200).get("offer").isNull());
         json(put(viewerPath + "/" + shareId).header("X-Projection-View-Token", grant)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("sdp", sdp))), 204);
+                .content(objectMapper.writeValueAsString(Map.of("sdp", sdp))), 410);
         json(get(viewerPath + "/frame").header("X-Projection-View-Token", grant), 204);
         byte[] jpeg = FrameFixture.jpeg(16, 9);
         json(put("/api/v1/courses/{course}/sessions/{session}/screen-share/{share}/frame",

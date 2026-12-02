@@ -75,7 +75,7 @@ test("refresh stores valid auth and dispatches the authenticated user", async ()
   const refreshed = await refreshAuthSession();
 
   assert.equal(refreshed.user.id, "person-1");
-  assert.deepEqual(getStoredAuth(), { accessToken: "access-1" });
+  assert.deepEqual(getStoredAuth(), { accessToken: "access-1", accountId: "person-1" });
   assert.equal(events.length, 1);
   assert.equal(events[0].type, "auth:refreshed");
   assert.equal(events[0].detail.user.id, "person-1");
@@ -135,7 +135,7 @@ test("browser refresh does not send the MAX channel selector", async () => {
   };
   await refreshAuthSession({ mode: "browser" });
   assert.equal(headers["X-Auth-Channel"], undefined);
-  assert.deepEqual(getStoredAuth(), { accessToken: "access-1" });
+  assert.deepEqual(getStoredAuth(), { accessToken: "access-1", accountId: "person-1" });
 });
 
 test("only authoritative unauthorized/forbidden refresh responses return null", async () => {
@@ -171,6 +171,18 @@ test("server, network, and malformed refresh failures remain recoverable", async
       assert.equal(events.length, 0);
     });
   }
+});
+
+test("browser tabs keep the same account across refresh, including older stored sessions", async () => {
+  const subject = Buffer.from(JSON.stringify({ sub: "student-a" })).toString("base64url");
+  setStoredAuth({ accessToken: `header.${subject}.signature` });
+  globalThis.fetch = async (_, init) => {
+    assert.equal(init.headers["X-Expected-Account"], "student-a");
+    return response(409);
+  };
+  await assert.rejects(refreshAuthSession(), RefreshIdentityMismatchError);
+  assert.equal(getStoredAuth().accountId, "student-a");
+  assert.equal(events.length, 0);
 });
 
 test("a cold MAX resume cannot install a cookie for another app account", async () => {

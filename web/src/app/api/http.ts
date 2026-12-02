@@ -1,6 +1,5 @@
 import { expireStoredAuth, getStoredAuth } from "../auth";
-import { invalidatePendingAuthRefresh } from "./refresh";
-import { refreshAuthSession } from "./refresh";
+import { captureAuthTransition, invalidatePendingAuthRefresh, refreshAuthSession } from "./refresh";
 import { apiErrorFromResponse } from "./errors";
 
 export { ApiError } from "./errors";
@@ -14,6 +13,7 @@ let lastForbiddenRefreshAt = 0;
 
 export async function apiFetch(path: string, init: ApiRequestInit = {}): Promise<Response> {
   const { skipAuthorization = false, skipAuthRefresh = false, ...requestInit } = init;
+  const ensureCurrent = captureAuthTransition();
   const accessToken = skipAuthorization ? null : getStoredAuth()?.accessToken ?? null;
   let responseToken = accessToken;
   let response = await sendRequest(path, requestInit, accessToken);
@@ -26,6 +26,7 @@ export async function apiFetch(path: string, init: ApiRequestInit = {}): Promise
   );
   if (refreshForbidden) lastForbiddenRefreshAt = Date.now();
   if ((response.status === 401 || refreshForbidden) && !skipAuthRefresh && accessToken) {
+    ensureCurrent();
     const currentToken = getStoredAuth()?.accessToken ?? null;
     let refreshed: Awaited<ReturnType<typeof refreshAuthSession>> | true | null = null;
     try {
@@ -43,6 +44,7 @@ export async function apiFetch(path: string, init: ApiRequestInit = {}): Promise
       else throw error;
     }
     if (refreshed) {
+      ensureCurrent();
       requestInit.signal?.throwIfAborted();
       responseToken = getStoredAuth()?.accessToken ?? null;
       response = await sendRequest(path, requestInit, responseToken);

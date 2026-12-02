@@ -52,19 +52,20 @@ class ShareIntegrationTest extends LiveFlowTestBase {
         assertTrue(registration.get("offer").isNull());
         json(put(staffPath() + "/" + shareId + "/viewers/" + viewer)
                 .header("Authorization", "Bearer " + lecturerToken)
-                .contentType(MediaType.APPLICATION_JSON).content(sdp(OFFER)), 204);
-        assertEquals(OFFER, json(get(viewerPath(viewer))
-                .header("Authorization", "Bearer " + profile), 200).get("offer").asText());
+                .contentType(MediaType.APPLICATION_JSON).content(sdp(OFFER)), 410);
+        assertTrue(json(get(viewerPath(viewer))
+                .header("Authorization", "Bearer " + profile), 200).get("offer").isNull());
         String stranger = maxLogin(831003);
         join(stranger, "{}");
         json(get(viewerPath(viewer)).header("Authorization", "Bearer " + stranger), 403);
         json(put(viewerPath(viewer) + "/" + shareId).header("Authorization", "Bearer " + stranger)
                 .contentType(MediaType.APPLICATION_JSON).content(sdp(ANSWER)), 403);
         json(put(viewerPath(viewer) + "/" + shareId).header("X-Participant-Token", receipt)
-                .contentType(MediaType.APPLICATION_JSON).content(sdp(ANSWER)), 204);
+                .contentType(MediaType.APPLICATION_JSON).content(sdp(ANSWER)), 410);
         JsonNode polled = json(get(staffPath() + "/" + shareId)
                 .header("Authorization", "Bearer " + lecturerToken), 200);
-        assertEquals(ANSWER, polled.get("peers").get(0).get("answer").asText());
+        assertTrue(polled.get("peers").isEmpty());
+        assertEquals(1, polled.get("viewerCount").asInt());
         assertFalse(polled.toString().contains(receipt));
         JsonNode otherSession = startAnotherSession();
         json(get("/api/v1/student/sessions/{code}/screen-share/viewers/{viewer}",

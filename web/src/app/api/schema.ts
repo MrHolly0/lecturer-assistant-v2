@@ -315,7 +315,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Send a gathered video-only SDP offer. */
+    /**
+     * Direct signalling is retired. Remote viewers receive media through the server.
+     * @deprecated
+     */
     put: operations["offerScreenShare"];
     post?: never;
     delete?: never;
@@ -349,7 +352,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Send a gathered SDP answer for this viewer. */
+    /**
+     * Direct signalling is retired. Remote viewers receive media through the server.
+     * @deprecated
+     */
     put: operations["answerScreenShare"];
     post?: never;
     delete?: never;
@@ -2863,7 +2869,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Send only this public receiver's WebRTC answer. No host controls or staff data access. */
+    /**
+     * Direct signalling is retired. Remote viewers receive media through the server.
+     * @deprecated
+     */
     put: operations["answerProjectionMediaViewer"];
     post?: never;
     delete?: never;
@@ -3277,6 +3286,8 @@ export interface components {
       /** Format: date-time */
       leaseUntil: string;
       paused: boolean;
+      /** @description Number of active remote viewers when reported by the media provider. */
+      viewerCount?: number;
       peers: components["schemas"]["SharePeer"][];
       iceServers: components["schemas"]["ShareIceServer"][];
     };
@@ -5300,13 +5311,6 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Completed. */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
       /** @description Current access denied. */
       403: {
         headers: {
@@ -5316,6 +5320,13 @@ export interface operations {
       };
       /** @description Session or connection changed. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Direct signalling is retired. */
+      410: {
         headers: {
           [name: string]: unknown;
         };
@@ -5388,13 +5399,6 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Completed. */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
       /** @description Current access denied. */
       403: {
         headers: {
@@ -5404,6 +5408,13 @@ export interface operations {
       };
       /** @description Session or connection changed. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Direct signalling is retired. */
+      410: {
         headers: {
           [name: string]: unknown;
         };
@@ -5736,6 +5747,8 @@ export interface operations {
       header?: {
         /** @description Select the isolated MAX refresh cookie or the ordinary browser cookie. */
         "X-Auth-Channel"?: "browser" | "max";
+        /** @description Account already open in this tab, when known. */
+        "X-Expected-Account"?: string;
       };
       path?: never;
       cookie?: never;
@@ -5755,6 +5768,13 @@ export interface operations {
       };
       /** @description Invalid refresh token. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cookie belongs to a different account. No credentials were issued or rotated. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -9906,13 +9926,6 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Public receiver answer accepted. */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
       /** @description Invalid or expired output grant. */
       401: {
         headers: {
@@ -9927,7 +9940,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Screen share has ended. */
+      /** @description Direct signalling is retired. */
       410: {
         headers: {
           [name: string]: unknown;
