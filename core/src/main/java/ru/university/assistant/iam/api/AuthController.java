@@ -102,7 +102,8 @@ public class AuthController {
             @RequestHeader(name = "X-Auth-Channel", defaultValue = "browser") String channel,
             @RequestHeader(name = "X-Expected-Account", required = false) UUID expectedAccount) {
         boolean max = isMaxChannel(channel);
-        AuthTokens tokens = authService.refresh(requireRefreshToken(max ? maxRefreshToken : refreshToken), expectedAccount);
+        AuthTokens tokens = authService.refresh(
+                requireRefreshToken(max ? maxRefreshToken : refreshToken), expectedAccount);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, (max
                         ? maxRefreshCookie(tokens.refreshToken(), refreshTtl)

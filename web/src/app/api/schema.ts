@@ -4550,6 +4550,7 @@ export interface components {
       activeDurationSeconds: number;
       /** Format: int64 */
       pausedDurationSeconds: number;
+      /** @description Number of distinct participant identities for this session. */
       participantCount: number;
       participants: components["schemas"]["SessionParticipant"][];
       signalTotals: components["schemas"]["SignalAggregate"];
@@ -4564,6 +4565,7 @@ export interface components {
     };
     LectureGroupSummary: {
       group: components["schemas"]["SessionGroup"];
+      /** @description Number of distinct participant identities assigned to this historical group for the session. */
       participantCount: number;
       signalTotals: components["schemas"]["SignalAggregate"];
       problemSlides: components["schemas"]["SummaryProblemSlide"][];

@@ -147,7 +147,7 @@ export function PresenterSessionSummary({
               <Fact label="Длительность" value={formatDuration(summary.durationSeconds)} />
               <Fact label="В эфире" value={formatDuration(summary.activeDurationSeconds)} />
               <Fact label="На паузе" value={formatDuration(summary.pausedDurationSeconds)} />
-              <Fact label="Подключения" value={String(summary.participantCount)} />
+              <Fact label="Участники" value={String(summary.participantCount)} />
             </dl>
           </header>
 
@@ -1096,7 +1096,7 @@ function GroupBreakdown({
               <thead>
                 <tr>
                   <th>Учебная группа</th>
-                  <th>Подключения</th>
+                  <th>Участники</th>
                   <th>Сигналы «Не понимаю»</th>
                   <th>Верные ответы</th>
                 </tr>
@@ -1117,7 +1117,7 @@ function GroupBreakdown({
                           <ArrowRight size={16} aria-hidden="true" />
                         </Button>
                       </td>
-                      <td data-label="Подключения">{group.participantCount}</td>
+                      <td data-label="Участники">{group.participantCount}</td>
                       <td data-label="Сигналы «Не понимаю»">
                         <SignalCount kind="red" label="Не понимаю" value={group.signalTotals.red} />
                       </td>
@@ -1146,8 +1146,8 @@ function GroupBreakdown({
         </>
       )}
       <p className="muted report-method-note">
-        Подключения не равны числу уникальных студентов. Исторические группы занятия могут
-        отличаться от текущего состава курса. Общие числа могут включать подключения без группы.
+        Участник с одним аккаунтом учитывается один раз за занятие. Группа указана на момент
+        занятия. В общий итог также входят участники без группы.
       </p>
     </section>
   );

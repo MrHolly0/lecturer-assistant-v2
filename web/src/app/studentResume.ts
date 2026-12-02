@@ -7,12 +7,16 @@ export interface StudentResumeReceipt {
   userId?: string;
 }
 
+const guestKey = (code: string) => `${KEY}:guest:${code}`;
+
 export function readStudentResume(
   joinCode?: string,
   userId?: string | null
 ): StudentResumeReceipt | null {
   try {
-    return parseStudentResume(localStorage.getItem(KEY), joinCode, userId);
+    const latest = parseStudentResume(localStorage.getItem(KEY), joinCode, userId);
+    if (latest || !joinCode) return latest;
+    return parseStudentResume(localStorage.getItem(guestKey(joinCode)), joinCode, null);
   } catch {
     return null;
   }
@@ -48,7 +52,14 @@ export function parseStudentResume(
 
 export function storeStudentResume(receipt: StudentResumeReceipt): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(receipt));
+    const previousGuest = parseStudentResume(localStorage.getItem(KEY), undefined, null);
+    if (previousGuest && previousGuest.joinCode !== receipt.joinCode) {
+      localStorage.setItem(guestKey(previousGuest.joinCode), JSON.stringify(previousGuest));
+    }
+    const value = JSON.stringify(receipt);
+    if (!receipt.userId) localStorage.setItem(guestKey(receipt.joinCode), value);
+    else localStorage.removeItem(guestKey(receipt.joinCode));
+    localStorage.setItem(KEY, value);
   } catch {
     // The current tab can still continue when the WebView denies persistent storage.
   }
@@ -56,7 +67,9 @@ export function storeStudentResume(receipt: StudentResumeReceipt): void {
 
 export function clearStudentResume(joinCode: string, userId?: string | null): void {
   try {
-    if (readStudentResume(joinCode, userId)) localStorage.removeItem(KEY);
+    if (parseStudentResume(localStorage.getItem(KEY), joinCode, userId))
+      localStorage.removeItem(KEY);
+    localStorage.removeItem(guestKey(joinCode));
   } catch {
     // Storage may be unavailable in a private WebView.
   }

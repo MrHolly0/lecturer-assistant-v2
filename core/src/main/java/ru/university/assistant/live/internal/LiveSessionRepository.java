@@ -831,6 +831,37 @@ class LiveSessionRepository {
                 .list();
     }
 
+    List<SessionParticipant> attendanceByPerson(UUID sessionId) {
+        return jdbc.sql("""
+                with visits as (
+                    select p.*, r.last_seen_at, r.completed_at,
+                           greatest(p.joined_at, p.left_at, r.last_seen_at, r.completed_at) as last_activity
+                    from live.session_participants p
+                    left join live.student_delivery_receipts r using (session_id, person_id, channel_type)
+                    where p.session_id = :sessionId
+                ), people as (
+                    select distinct on (person_id)
+                           session_id, person_id, channel_type, display_name,
+                           first_value(group_id) over grouped as group_id,
+                           first_value(group_name_snapshot) over grouped as group_name_snapshot,
+                           min(joined_at) over person as joined_at,
+                           case when completed_at is null and left_at = last_activity then left_at end as left_at,
+                           kicked, name_requested_at, name_submitted_at,
+                           max(last_seen_at) over person as last_seen_at,
+                           max(completed_at) over person as completed_at
+                    from visits
+                    window person as (partition by person_id),
+                           grouped as (partition by person_id order by (group_id is null),
+                                       last_activity desc, channel_type)
+                    order by person_id, last_activity desc, completed_at desc nulls last, joined_at desc, channel_type
+                )
+                select * from people order by joined_at, person_id
+                """)
+                .param("sessionId", sessionId)
+                .query((rs, rowNumber) -> mapParticipant(rs, rowNumber, true))
+                .list();
+    }
+
     void recordStudentDelivery(UUID sessionId, UUID personId, boolean completed) {
         if (completed) {
             // The terminal frame can beat the first coalesced ordinary receipt. Its acknowledgement

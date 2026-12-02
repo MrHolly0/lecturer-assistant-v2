@@ -7443,6 +7443,7 @@ components:
           format: int64
           minimum: 0
         participantCount:
+          description: Number of distinct participant identities for this session.
           type: integer
           minimum: 0
         participants:
@@ -7489,6 +7490,7 @@ components:
         group:
           $ref: "#/components/schemas/SessionGroup"
         participantCount:
+          description: Number of distinct participant identities assigned to this historical group for the session.
           type: integer
           minimum: 0
         signalTotals:
