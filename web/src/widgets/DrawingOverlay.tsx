@@ -2,15 +2,14 @@ import { Eraser, Grip, Pencil, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useViewportDrag } from "./useViewportDrag";
 
-type Point = { x: number; y: number };
-type DrawAction = {
-  color: string;
-  size: number;
-  relativeSize?: number;
-  points: Point[];
-  erase?: boolean;
-};
-export type LiveAnnotations = Record<string, DrawAction[]>;
+import {
+  drawStrokes,
+  type DrawAction,
+  type LiveAnnotations,
+  type Point
+} from "../shared/lib/drawStrokes";
+export type { LiveAnnotations } from "../shared/lib/drawStrokes";
+
 type DrawingHistory = { past: DrawAction[][]; future: DrawAction[][]; signature: string };
 
 const COLORS = ["#dc2626", "#2563eb", "#16a34a", "#eab308", "#111827"];
@@ -469,27 +468,6 @@ export function DrawingOverlay({
 }
 
 function redraw(canvas: HTMLCanvasElement, actions: DrawAction[]) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
   const { width, height } = canvas.getBoundingClientRect();
-  if (!width || !height) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-  for (const action of actions) {
-    ctx.strokeStyle = action.color;
-    ctx.lineWidth = action.relativeSize ? action.relativeSize * width : action.size;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.globalCompositeOperation = action.erase ? "destination-out" : "source-over";
-    ctx.beginPath();
-    action.points.forEach((point, index) => {
-      const x = point.x * width;
-      const y = point.y * height;
-      if (index === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  }
-  ctx.globalCompositeOperation = "source-over";
+  drawStrokes(canvas, actions, width, height);
 }

@@ -19,6 +19,32 @@ import org.springframework.http.MediaType;
 class LectureSummaryIntegrationTest extends LiveFlowTestBase {
 
     @Test
+    void repeatVisitsAcrossChannelsCountOnceAndNamesakesStaySeparate() throws Exception {
+        String student = maxLogin(708);
+        join(student, null);
+        join(student, null);
+        jdbc.sql("""
+                insert into live.session_participants
+                    (session_id, person_id, channel_type, display_name, joined_at, left_at)
+                select session_id, person_id, 'max', display_name, joined_at - interval '1 minute', joined_at
+                from live.session_participants where session_id = :session
+                """).param("session", sessionId).update();
+        join(maxLogin(709), null);
+        jdbc.sql("update live.session_participants set display_name = 'Тестовый студент' where session_id = :session")
+                .param("session", sessionId).update();
+        json(post("/api/v1/courses/{c}/sessions/{s}/end", courseId, sessionId)
+                .header("Authorization", "Bearer " + lecturerToken), 200);
+        JsonNode report = json(get("/api/v1/courses/{c}/sessions/{s}/summary", courseId, sessionId)
+                .header("Authorization", "Bearer " + lecturerToken), 200);
+        assertEquals(2, report.get("participantCount").asInt());
+        assertEquals(2, report.get("groupBreakdowns").get(0).get("participantCount").asInt());
+        JsonNode people = report.get("participants");
+        assertEquals(2, people.size());
+        assertFalse(people.get(0).get("personId").equals(people.get(1).get("personId")));
+        assertEquals(people.get(0).get("displayName"), people.get(1).get("displayName"));
+    }
+
+    @Test
     void endedLectureSummaryContainsParticipantsSignalsPollsAndUnansweredQuestions() throws Exception {
         String studentJwt = maxLogin(707);
         join(studentJwt, null);

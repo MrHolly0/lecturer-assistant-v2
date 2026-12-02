@@ -89,7 +89,7 @@ export function StudentHomePage({ joinOnly = false }: { joinOnly?: boolean }) {
           </p>
         </div>
 
-        {user && !joinOnly && <StudentCabinetSessions />}
+        {user && !joinOnly && <StudentCabinetSessions key={user.id} personId={user.id} />}
 
         {user && !joinOnly && (
           <section className="student-home-courses">

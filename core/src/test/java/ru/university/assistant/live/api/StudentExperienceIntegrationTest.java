@@ -30,6 +30,23 @@ class StudentExperienceIntegrationTest extends LiveFlowTestBase {
     }
 
     @Test
+    void studentCabinetAndProfileAreScopedToTheSignedInAccount() throws Exception {
+        String first = maxLogin(83761);
+        String second = maxLogin(83762);
+        join(first, "{}");
+        String cabinetPath = "/api/v1/me/student-cabinet";
+        assertEquals(1, json(get(cabinetPath).header("Authorization", "Bearer " + first), 200)
+                .path("historyTotal").asInt());
+        assertEquals(0, json(get(cabinetPath).header("Authorization", "Bearer " + second), 200)
+                .path("historyTotal").asInt());
+        JsonNode profile = json(get("/api/v1/auth/me").header("Authorization", "Bearer " + second), 200);
+        assertEquals("STUDENT", profile.path("role").asText());
+        assertNotEquals(personIdOf(adminToken), profile.path("id").asText());
+        json(get("/api/v1/admin/users").header("Authorization", "Bearer " + second), 403);
+        json(get("/api/v1/admin/users").header("Authorization", "Bearer " + adminToken), 200);
+    }
+
+    @Test
     void guestCanLeaveAndReturnWithoutDuplicatesWhileOldReceiptsStayRevoked() throws Exception {
         JsonNode entered = join(null, "{\"displayName\":\"Student\"}");
         String old = entered.path("participantToken").asText();
@@ -161,6 +178,13 @@ class StudentExperienceIntegrationTest extends LiveFlowTestBase {
         long revision = jdbc.sql("select revision from org.group_format_policy").query(Long.class).single();
         var policy = new GroupFormatPolicy(revision, true, List.of(
                 new Field("number", "Номер", "NUMBER", "", 3, 0, null, List.of())));
+        String draft = objectMapper.writeValueAsString(Map.of("policy", policy, "name", "234"));
+        String previewUrl = "/api/v1/admin/group-format/preview";
+        assertTrue(json(post(previewUrl).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(draft), 200).path("valid").asBoolean());
+        mockMvc.perform(post(previewUrl).header("Authorization", "Bearer " + lecturerToken)
+                .contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().isForbidden());
+        assertEquals(revision, jdbc.sql("select revision from org.group_format_policy").query(Long.class).single());
         String body = objectMapper.writeValueAsString(policy);
         json(put("/api/v1/admin/group-format").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON).content(body), 200);

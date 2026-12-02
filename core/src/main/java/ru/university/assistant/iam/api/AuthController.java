@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -98,9 +99,11 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refresh(
             @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,
             @CookieValue(name = MAX_REFRESH_COOKIE, required = false) String maxRefreshToken,
-            @RequestHeader(name = "X-Auth-Channel", defaultValue = "browser") String channel) {
+            @RequestHeader(name = "X-Auth-Channel", defaultValue = "browser") String channel,
+            @RequestHeader(name = "X-Expected-Account", required = false) UUID expectedAccount) {
         boolean max = isMaxChannel(channel);
-        AuthTokens tokens = authService.refresh(requireRefreshToken(max ? maxRefreshToken : refreshToken));
+        AuthTokens tokens = authService.refresh(
+                requireRefreshToken(max ? maxRefreshToken : refreshToken), expectedAccount);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, (max
                         ? maxRefreshCookie(tokens.refreshToken(), refreshTtl)

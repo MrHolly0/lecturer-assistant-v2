@@ -894,6 +894,20 @@
 .preparation-dialog.start-session-dialog {
   height: min(760px, calc(100dvh - 48px));
 }
+/* Keep the launch actions in view while the group form scrolls on short screens. */
+@media (min-height: 340px) and (max-height: 480px) {
+  .start-session-dialog[role="dialog"][data-slot="dialog-content"] {
+    display: grid;
+    overflow: hidden;
+  }
+  .start-session-dialog[role="dialog"] > .start-session-body {
+    overflow-y: auto;
+  }
+  .start-session-dialog[role="dialog"][data-slot="dialog-content"] > [data-slot="dialog-header"],
+  .start-session-dialog[role="dialog"][data-slot="dialog-content"] > [data-slot="dialog-footer"] {
+    margin-block: 0;
+  }
+}
 .preparation-dialog .start-session-context {
   background: var(--surface);
   padding: 24px;
@@ -1452,7 +1466,7 @@
     padding: 0 12px;
     font-size: 14px;
   }
-  .preparation-dialog .start-session-new-group {
+  .preparation-dialog .study-group-input__entry--with-action {
     grid-template-columns: 1fr;
   }
   .preparation-page .learning-analytics {

@@ -231,22 +231,22 @@ export function StartSessionDialog({
                 <p className="muted">Можно провести один общий эфир сразу для нескольких групп.</p>
               </TabsContent>
               <TabsContent value="new" className="start-session-field">
-                <div className="start-session-new-group">
-                  <StudyGroupInput
-                    ref={groupInput}
-                    value={groupName}
-                    onChange={setGroupName}
-                    disabled={startMutation.isPending || checkingGroup}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!cleanGroupName || checkingGroup}
-                    onClick={() => void addGroupName()}
-                  >
-                    <Plus size={16} aria-hidden="true" /> Добавить ещё
-                  </Button>
-                </div>
+                <StudyGroupInput
+                  ref={groupInput}
+                  value={groupName}
+                  onChange={setGroupName}
+                  disabled={startMutation.isPending || checkingGroup}
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!cleanGroupName || checkingGroup}
+                      onClick={() => void addGroupName()}
+                    >
+                      <Plus size={16} aria-hidden="true" /> Добавить ещё
+                    </Button>
+                  }
+                />
                 <p className="muted">
                   Введённая группа будет учтена при продолжении. «Добавить ещё» позволяет указать
                   несколько групп.

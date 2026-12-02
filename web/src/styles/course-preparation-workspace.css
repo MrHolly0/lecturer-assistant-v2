@@ -558,7 +558,7 @@
 /* Keep columns aligned with their headers and avoid animating window geometry. */
 .lecture-table__head,
 .lecture-table .lecture-row {
-  grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.4fr) 276px;
+  grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.4fr) 324px;
 }
 .materials-page .materials-workspace {
   margin-top: 40px;
@@ -579,7 +579,7 @@
 @media (max-width: 1100px) and (min-width: 768px) {
   .lecture-table__head,
   .lecture-table .lecture-row {
-    grid-template-columns: minmax(130px, 1fr) minmax(160px, 1fr) 256px;
+    grid-template-columns: minmax(130px, 1fr) minmax(160px, 1fr) 304px;
   }
 }
 @media (max-width: 767px) {

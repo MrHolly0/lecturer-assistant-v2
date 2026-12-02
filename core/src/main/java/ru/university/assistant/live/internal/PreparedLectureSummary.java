@@ -21,7 +21,7 @@ import ru.university.assistant.live.api.LiveSession;
 /** Rebuildable PostgreSQL read model. A fingerprint is read before building, never after it. */
 @Component
 public class PreparedLectureSummary {
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
     private static final int MAXIMUM_PAYLOAD_BYTES = 8 * 1024 * 1024;
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -94,8 +94,8 @@ public class PreparedLectureSummary {
 
     private String fingerprint(LiveSession session, long revision) {
         // timingCalculatedAt changes on reads; the finalized durations and metadata are the source state.
-        var source = new Source(revision, session.version(), session.lectureId(), session.lectureTitle(),
-                session.groups(),
+        var source = new Source(SCHEMA_VERSION, revision, session.version(), session.lectureId(),
+                session.lectureTitle(), session.groups(),
                 session.status().name(), session.startedAt(), session.endedAt(), session.activeDurationSeconds());
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
@@ -110,7 +110,7 @@ public class PreparedLectureSummary {
         }
     }
 
-    private record Source(long revision, long version, UUID lectureId, String title,
+    private record Source(int schemaVersion, long revision, long version, UUID lectureId, String title,
             java.util.List<ru.university.assistant.live.api.SessionGroup> groups, String status,
             java.time.Instant startedAt, java.time.Instant endedAt, long activeSeconds) {}
 }

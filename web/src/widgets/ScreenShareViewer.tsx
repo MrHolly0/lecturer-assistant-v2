@@ -1,8 +1,6 @@
 import { SHARE_FRAME_MAX_BYTES } from "../app/sharing/shareQuality";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  answerProjectionShare,
-  answerShare,
   getProjectionShareFrame,
   getShareFrame,
   viewProjectionShare,
@@ -95,7 +93,6 @@ function LegacyScreenShareViewer({
     let generation = 0;
     let statusAbort: AbortController | null = null;
     let frameAbort: AbortController | null = null;
-    let answerAbort: AbortController | null = null;
     let frameObjectUrl: string | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let frameExpiry: ReturnType<typeof setTimeout> | null = null;
@@ -130,7 +127,7 @@ function LegacyScreenShareViewer({
         roomPaused ||
         connected() ||
         !activeSince ||
-        Date.now() - activeSince < 4000
+        (channel && Date.now() - activeSince < 4000)
       )
         return;
       if (!blob.size || blob.size > SHARE_FRAME_MAX_BYTES || blob.type !== "image/jpeg") return;
@@ -190,7 +187,6 @@ function LegacyScreenShareViewer({
       generation += 1;
       statusAbort?.abort();
       frameAbort?.abort();
-      answerAbort?.abort();
       if (timer) clearTimeout(timer);
       dropPeer();
       clearVideo();
@@ -221,15 +217,12 @@ function LegacyScreenShareViewer({
       setActive(true);
       setMediaPaused(nextPaused);
     };
-    const receiveOffer = async (id: string, sdp: string, iceServers: RTCIceServer[]) => {
-      if (!alive || halted || busy || (shareId === id && peer)) return;
+    const receiveLocalOffer = async (id: string, sdp: string) => {
+      if (!channel || !alive || halted || busy || (shareId === id && peer)) return;
       const requestGeneration = generation;
-      const controller = new AbortController();
-      answerAbort?.abort();
-      answerAbort = controller;
       busy = true;
       dropPeer();
-      const next = new RTCPeerConnection({ iceServers });
+      const next = new RTCPeerConnection({ iceServers: [] });
       peer = next;
       shareId = id;
       next.ontrack = (event) => {
@@ -261,26 +254,13 @@ function LegacyScreenShareViewer({
         await next.setLocalDescription(await next.createAnswer());
         const answer = await gatheredDescription(next);
         if (!alive || halted || generation !== requestGeneration || peer !== next) return;
-        if (channel) channel.postMessage({ type: "answer", viewerId, shareId: id, sdp: answer });
-        else if (projectionViewToken)
-          await answerProjectionShare(
-            joinCode,
-            viewerId,
-            projectionViewToken,
-            id,
-            answer,
-            controller.signal
-          );
-        else await answerShare(joinCode, viewerId, participantToken, id, answer, controller.signal);
-      } catch (failure) {
+        channel.postMessage({ type: "answer", viewerId, shareId: id, sdp: answer });
+      } catch {
         if (alive && !halted && generation === requestGeneration && peer === next) {
-          if (!videoPlayback?.isReady() && !frameObjectUrl) setError(true);
-          if (failure instanceof ApiError && [401, 403, 404, 410].includes(failure.status)) {
-            halt(false);
-          }
+          dropPeer();
+          if (!frameObjectUrl) setError(true);
         }
       } finally {
-        if (answerAbort === controller) answerAbort = null;
         busy = false;
       }
     };
@@ -303,7 +283,7 @@ function LegacyScreenShareViewer({
           typeof value.sdp === "string" &&
           value.sdp.length <= 65536
         )
-          void receiveOffer(String(value.shareId), value.sdp, []);
+          void receiveLocalOffer(String(value.shareId), value.sdp);
       };
     const poll = async () => {
       if (!alive || halted) return;
@@ -326,7 +306,6 @@ function LegacyScreenShareViewer({
           if (!status) reset();
           else {
             acceptStatus(status.id, status.paused);
-            if (status.offer) void receiveOffer(status.id, status.offer, status.iceServers);
           }
         }
       } catch (failure) {
@@ -356,8 +335,7 @@ function LegacyScreenShareViewer({
         roomPaused ||
         connected() ||
         videoPlayback?.isReady() ||
-        !activeSince ||
-        Date.now() - activeSince < 4000
+        !activeSince
       )
         return;
       frameBusy = true;
@@ -459,7 +437,6 @@ function LegacyScreenShareViewer({
       generation += 1;
       statusAbort?.abort();
       frameAbort?.abort();
-      answerAbort?.abort();
       if (timer) clearTimeout(timer);
       if (recoveryTimer) clearTimeout(recoveryTimer);
       document.removeEventListener("visibilitychange", resume);

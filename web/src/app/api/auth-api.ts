@@ -26,6 +26,7 @@ let maxLoginKey: string | null = null;
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
   invalidatePendingAuthRefresh();
+  const ensureCurrent = captureAuthTransition();
   const res = await apiFetch("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
@@ -33,7 +34,8 @@ export async function login(email: string, password: string): Promise<AuthRespon
     skipAuthRefresh: true
   });
   const data: AuthResponse = await res.json();
-  setStoredAuth({ accessToken: data.accessToken });
+  ensureCurrent();
+  setStoredAuth({ accessToken: data.accessToken, accountId: String(data.user.id) });
   return data;
 }
 
@@ -44,6 +46,7 @@ export async function registerByInvitation(
   invitationCode: string
 ): Promise<AuthResponse> {
   invalidatePendingAuthRefresh();
+  const ensureCurrent = captureAuthTransition();
   const res = await apiFetch("/auth/register", {
     method: "POST",
     body: JSON.stringify({ displayName, email, password, invitationCode }),
@@ -51,7 +54,8 @@ export async function registerByInvitation(
     skipAuthRefresh: true
   });
   const data: AuthResponse = await res.json();
-  setStoredAuth({ accessToken: data.accessToken });
+  ensureCurrent();
+  setStoredAuth({ accessToken: data.accessToken, accountId: String(data.user.id) });
   announceDirectoryChange();
   return data;
 }

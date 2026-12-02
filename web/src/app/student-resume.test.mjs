@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseStudentResume, readTabStudentToken, storeTabStudentToken } from "./studentResume.ts";
+import { clearStudentResume, parseStudentResume, readStudentResume, readTabStudentToken, storeStudentResume, storeTabStudentToken } from "./studentResume.ts";
 
 const guestReceipt = JSON.stringify({
   joinCode: "ABC123",
@@ -80,4 +80,29 @@ test("claiming a guest token stores the account token and clears only same-code 
     assert.equal(values.has("student-session:ABC123"), false);
     assert.equal(values.get("student-session:OTHER1"), "other-code-token");
   });
+});
+
+test("returning to an earlier guest lecture after closing its tab reuses the same identity", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  }});
+  try {
+    const first = JSON.parse(guestReceipt);
+    const second = { ...first, joinCode: "XYZ456", participantToken: "second-participant-token" };
+    values.set("la_student_resume_v1", guestReceipt);
+    storeStudentResume(second);
+    assert.deepEqual(readStudentResume(first.joinCode, null), first);
+    assert.deepEqual(readStudentResume(first.joinCode, "account-a"), first);
+    storeStudentResume(JSON.parse(accountAReceipt));
+    assert.equal(readStudentResume(first.joinCode, null), null);
+    assert.equal(readStudentResume(first.joinCode, "account-b"), null);
+    clearStudentResume(first.joinCode, "account-a");
+    assert.deepEqual(readStudentResume(second.joinCode, null), second);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  }
 });

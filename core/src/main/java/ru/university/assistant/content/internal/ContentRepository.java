@@ -315,19 +315,27 @@ class ContentRepository {
     }
 
     void addSlide(UUID slideId, UUID deckId, ConvertedSlide slide) {
-        jdbc.sql(
+        UUID savedId = jdbc.sql(
                         """
                         insert into content.slides (id, deck_id, idx, image_ref, text_extract)
                         values (:id, :deckId, :idx, :imageRef, :textExtract)
                         on conflict (deck_id, idx) do update
                         set image_ref = excluded.image_ref, text_extract = excluded.text_extract
+                        returning id
                         """)
                 .param("id", slideId)
                 .param("deckId", deckId)
                 .param("idx", slide.index())
                 .param("imageRef", slide.imageRef())
                 .param("textExtract", slide.textExtract())
-                .update();
+                .query(UUID.class)
+                .single();
+        if (slide.note() != null && !slide.note().isBlank() && savedId.equals(slideId)) {
+            jdbc.sql("insert into content.slide_notes (slide_id, text) values (:id, :text)")
+                    .param("id", savedId)
+                    .param("text", slide.note())
+                    .update();
+        }
     }
 
     Optional<UUID> findDeckIdByJobId(UUID jobId) {

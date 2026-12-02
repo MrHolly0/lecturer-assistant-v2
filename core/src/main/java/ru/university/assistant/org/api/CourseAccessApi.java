@@ -7,6 +7,8 @@ import ru.university.assistant.iam.api.AuthenticatedUser;
 public interface CourseAccessApi {
     void requireVisible(AuthenticatedUser user, UUID courseId);
 
+    boolean canManageVisibleCourse(AuthenticatedUser user, UUID courseId);
+
     void requireManage(AuthenticatedUser user, UUID courseId);
 
     void requireParticipation(UUID courseId, UUID personId);

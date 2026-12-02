@@ -3,7 +3,6 @@ import { ApiError } from "../api/http";
 import {
   startShare,
   pollShare,
-  offerShare,
   stopShare,
   uploadShareFrame,
   type ShareStatus
@@ -263,34 +262,11 @@ class ScreenShare {
           this.state.stream,
           share.paused
         );
-      const ids = new Set(share.peers.map((item) => item.id));
-      for (const [id, peer] of this.peers)
-        if (!this.localPeers.has(id) && !ids.has(id)) {
-          peer.close();
-          this.peers.delete(id);
-        }
-      for (const viewer of share.peers) {
-        let peer = this.peers.get(viewer.id);
-        if (!peer) {
-          peer = this.newPeer(viewer.id, share.iceServers);
-          const current = peer;
-          void (async () => {
-            await current.setLocalDescription(await current.createOffer());
-            await configureScreenSenders(current, false);
-            const sdp = await gatheredDescription(current);
-            if (generation === this.generation && this.share?.id === share.id)
-              await offerShare(scope.courseId, scope.sessionId, share.id, viewer.id, sdp);
-          })().catch(() => {
-            current.close();
-            if (this.peers.get(viewer.id) === current) this.peers.delete(viewer.id);
-          });
-        }
-        if (viewer.answer && peer.signalingState === "have-local-offer")
-          await peer.setRemoteDescription({ type: "answer", sdp: viewer.answer });
-      }
+      const localViewers = [...this.peers.values()].filter(
+        (peer) => peer.connectionState === "connected"
+      ).length;
       this.update({
-        viewers: [...this.peers.values()].filter((peer) => peer.connectionState === "connected")
-          .length
+        viewers: localViewers + (share.viewerCount ?? 0)
       });
     } catch (error) {
       if (generation !== this.generation) return;
@@ -349,8 +325,8 @@ class ScreenShare {
     if (generation === this.generation)
       this.frameTimer = setTimeout(() => void this.sendFrame(generation), 1000);
   }
-  private newPeer(id: string, iceServers: RTCIceServer[]) {
-    const peer = new RTCPeerConnection({ iceServers });
+  private newLocalPeer(id: string) {
+    const peer = new RTCPeerConnection({ iceServers: [] });
     this.state.stream?.getTracks().forEach((track) => peer.addTrack(track, this.state.stream!));
     this.peers.set(id, peer);
     return peer;
@@ -400,7 +376,7 @@ class ScreenShare {
       if (this.localPeers.has(id)) this.localPeers.set(id, Date.now());
       if (this.peers.has(id) || this.localPeers.size >= 4) return;
       this.localPeers.set(id, Date.now());
-      const peer = this.newPeer(id, []);
+      const peer = this.newLocalPeer(id);
       try {
         await peer.setLocalDescription(await peer.createOffer());
         await configureScreenSenders(peer, true);

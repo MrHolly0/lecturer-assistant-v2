@@ -65,7 +65,7 @@ export function PresenterSidePanel({
       courseId={courseId}
       slide={slide}
     >
-      <aside className="presenter-side">
+      <aside id="presenter-side" className="presenter-side">
         <section className="live-panel signal-summary signal-summary--primary">
           <div className="section-heading">
             <h2>Понимание слайда {slide.idx}</h2>

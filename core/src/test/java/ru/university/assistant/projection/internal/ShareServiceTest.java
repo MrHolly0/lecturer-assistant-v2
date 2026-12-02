@@ -72,7 +72,7 @@ class ShareServiceTest {
             if (!courseAccess || !course.equals(call.getArgument(1))) throw denied(HttpStatus.FORBIDDEN);
             return null;
         }).when(courses).requireManage(any(), any());
-        service = new ShareService(clock, courses, sessions, accounts, new ShareIceConfiguration("", "", ""));
+        service = new ShareService(clock, courses, sessions, accounts);
     }
 
     @Test
@@ -176,11 +176,12 @@ class ShareServiceTest {
         Status room = start();
         UUID ownerPerson = UUID.randomUUID(), stranger = UUID.randomUUID(), viewer = UUID.randomUUID();
         service.view(access(ownerPerson), viewer);
-        service.offer(owner, course, sessionId, room.id(), viewer, OFFER);
+        expect(HttpStatus.GONE, () -> service.offer(owner, course, sessionId, room.id(), viewer, OFFER));
         expect(HttpStatus.FORBIDDEN, () -> service.view(access(stranger), viewer));
         expect(HttpStatus.FORBIDDEN, () -> service.answer(access(stranger), room.id(), viewer, ANSWER));
-        service.answer(access(ownerPerson), room.id(), viewer, ANSWER);
-        assertEquals(ANSWER, service.poll(owner, course, sessionId, room.id()).peers().getFirst().answer());
+        expect(HttpStatus.GONE, () -> service.answer(access(ownerPerson), room.id(), viewer, ANSWER));
+        assertTrue(service.poll(owner, course, sessionId, room.id()).peers().isEmpty());
+        assertNull(service.view(access(ownerPerson), viewer).offer());
     }
 
     @Test
@@ -194,27 +195,8 @@ class ShareServiceTest {
         expect(HttpStatus.GONE, () -> service.answer(access(person), old.id(), viewer, ANSWER));
         expect(HttpStatus.NOT_FOUND, () -> service.offer(
                 owner, course, sessionId, current.id(), UUID.randomUUID(), OFFER));
-        expect(HttpStatus.CONFLICT, () -> service.answer(access(person), current.id(), viewer, ANSWER));
+        expect(HttpStatus.GONE, () -> service.answer(access(person), current.id(), viewer, ANSWER));
         assertNull(service.view(access(person), viewer).offer());
-    }
-
-    @Test
-    void invalidAndOversizeSdpIsRejectedAndRetriesCannotOverwriteExistingNegotiation() {
-        Status room = start();
-        UUID person = UUID.randomUUID(), viewer = UUID.randomUUID();
-        service.view(access(person), viewer);
-        for (String invalid : new String[] {
-                null, "", "v=1\r\nm=video", "v=0\r\nm=audio", OFFER + "x".repeat(65537) }) {
-            expect(HttpStatus.BAD_REQUEST, () -> service.offer(owner, course, sessionId, room.id(), viewer, invalid));
-        }
-        service.offer(owner, course, sessionId, room.id(), viewer, OFFER);
-        service.offer(owner, course, sessionId, room.id(), viewer, OFFER);
-        expect(HttpStatus.CONFLICT, () -> service.offer(
-                owner, course, sessionId, room.id(), viewer, OFFER + "a=inactive\r\n"));
-        expect(HttpStatus.BAD_REQUEST, () -> service.answer(access(person), room.id(), viewer, "v=0\r\nm=audio"));
-        service.answer(access(person), room.id(), viewer, ANSWER);
-        service.answer(access(person), room.id(), viewer, ANSWER);
-        expect(HttpStatus.CONFLICT, () -> service.answer(access(person), room.id(), viewer, ANSWER + "a=inactive\r\n"));
     }
 
     @Test
@@ -226,10 +208,10 @@ class ShareServiceTest {
         expect(HttpStatus.TOO_MANY_REQUESTS, () -> service.view(access(person), UUID.randomUUID()));
         for (int index = 2; index < 200; index++) service.view(access(UUID.randomUUID()), UUID.randomUUID());
         expect(HttpStatus.TOO_MANY_REQUESTS, () -> service.view(access(UUID.randomUUID()), UUID.randomUUID()));
-        assertEquals(200, service.poll(owner, course, sessionId, room.id()).peers().size());
+        assertEquals(200, service.poll(owner, course, sessionId, room.id()).viewerCount());
         clock.advance(9);
         assertNotNull(service.view(access(person), UUID.randomUUID()));
-        assertEquals(1, service.poll(owner, course, sessionId, room.id()).peers().size());
+        assertEquals(1, service.poll(owner, course, sessionId, room.id()).viewerCount());
     }
 
     @Test
@@ -242,18 +224,6 @@ class ShareServiceTest {
         expect(HttpStatus.TOO_MANY_REQUESTS, this::start);
         clock.advance(15);
         assertNotNull(start());
-    }
-
-    @Test
-    void iceServersAreOptInAndInvalidUrlsFailConfiguration() {
-        assertEquals(List.of(), new ShareIceConfiguration("", "", "").servers());
-        var configured = new ShareIceConfiguration(
-                "stun:ice.example.test:3478, turns:ice.example.test:5349", "institution-user", "test-credential");
-        assertEquals(2, configured.servers().getFirst().urls().size());
-        assertEquals("institution-user", configured.servers().getFirst().username());
-        for (String url : List.of("https://ice.example.test", "turn:host with spaces", "file:/tmp/ice")) {
-            assertThrows(IllegalArgumentException.class, () -> new ShareIceConfiguration(url, "", ""));
-        }
     }
 
     @Test
@@ -321,7 +291,7 @@ class ShareServiceTest {
         ShareCapacityProperties capacity = new ShareCapacityProperties();
         capacity.setRooms(1);
         service = new ShareService(clock, courses, sessions, accounts,
-                new ShareIceConfiguration("", "", ""), capacity, null);
+                capacity, null);
         Status first = start();
         UUID secondSession = UUID.randomUUID();
         currentSessions.put(secondSession, session(secondSession, SessionStatus.LIVE));

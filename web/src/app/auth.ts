@@ -9,7 +9,18 @@ export interface StoredAuth {
 export function getStoredAuth(): StoredAuth | null {
   try {
     const raw = sessionStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as StoredAuth) : null;
+    if (!raw) return null;
+    const auth = JSON.parse(raw) as StoredAuth;
+    if (!auth.accountId && auth.accessToken) {
+      // Older browser sessions only stored the token. Its subject is a comparison
+      // hint for refresh. The server independently verifies all credentials.
+      const payload = auth.accessToken.split(".")[1];
+      if (payload) {
+        const { sub } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+        if (typeof sub === "string" && sub) auth.accountId = sub;
+      }
+    }
+    return auth;
   } catch {
     return null;
   }

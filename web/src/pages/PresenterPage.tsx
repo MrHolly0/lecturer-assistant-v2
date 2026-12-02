@@ -39,6 +39,25 @@ export function PresenterPage(props: { courseId: string; sessionId: string }) {
 function PresenterWorkspace({ courseId, sessionId }: { courseId: string; sessionId: string }) {
   const slideImageRef = useRef<HTMLImageElement>(null);
   const slideInFlightRef = useRef(false);
+  const gridRef = useRef<HTMLElement>(null);
+  const [collapsedHeight, setCollapsedHeight] = useState<number | null>(null);
+  const panelOpen = collapsedHeight === null;
+  const preservingScroll = (collapsedHeight ?? 0) > 0;
+
+  useEffect(() => {
+    if (!preservingScroll) return;
+    function releaseSpace() {
+      const height = visibleGridHeight(gridRef.current);
+      setCollapsedHeight((current) => (current === null ? null : Math.min(current, height)));
+    }
+    window.addEventListener("scroll", releaseSpace, { passive: true });
+    window.addEventListener("resize", releaseSpace);
+    return () => {
+      window.removeEventListener("scroll", releaseSpace);
+      window.removeEventListener("resize", releaseSpace);
+    };
+  }, [preservingScroll]);
+
   const [drawing, setDrawing] = useState(false);
   const [slideErrorTarget, setSlideErrorTarget] = useState<number | null>(null);
   const goRef = useRef<(idx: number) => void>(() => undefined);
@@ -298,6 +317,11 @@ function PresenterWorkspace({ courseId, sessionId }: { courseId: string; session
         syncError={live.syncError}
         commandsBlocked={commandsBlocked}
         onRefresh={() => void live.refresh()}
+        annotations={optimisticAnnotations ?? (session.annotations as LiveAnnotations)}
+        panelOpen={panelOpen}
+        onTogglePanel={() =>
+          setCollapsedHeight(panelOpen ? visibleGridHeight(gridRef.current) : null)
+        }
         drawing={drawing}
         pausePending={pauseMut.isPending}
         resumePending={resumeMut.isPending}
@@ -324,7 +348,12 @@ function PresenterWorkspace({ courseId, sessionId }: { courseId: string; session
         }
       />
 
-      <main id="main-content" className="presenter-grid">
+      <main
+        ref={gridRef}
+        id="main-content"
+        style={{ minHeight: collapsedHeight ?? undefined }}
+        className={panelOpen ? "presenter-grid" : "presenter-grid presenter-grid--collapsed"}
+      >
         <section className="presenter-main">
           <div className="presenter-stage">
             <img ref={slideImageRef} src={slideImageUrl(slide)} alt={`Слайд ${slide.idx}`} />
@@ -450,4 +479,11 @@ function PresenterWorkspace({ courseId, sessionId }: { courseId: string; session
       </main>
     </div>
   );
+}
+
+// Keep the visible part of the workspace when hiding a tall panel would clamp the page scroll.
+function visibleGridHeight(grid: HTMLElement | null) {
+  if (!grid || window.scrollY <= 0) return 0;
+  const { top, height } = grid.getBoundingClientRect();
+  return Math.max(0, Math.min(height, document.documentElement.clientHeight - top));
 }

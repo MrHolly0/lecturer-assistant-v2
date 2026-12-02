@@ -14,6 +14,6 @@ public final class ShareContracts {
     public record Description(@NotBlank @Size(max = 65536) String sdp) {}
     public record Peer(UUID id, String offer, String answer) {}
     public record Status(UUID id, String sourceName, Instant leaseUntil, boolean paused,
-            List<Peer> peers, List<IceServer> iceServers) {}
+            List<Peer> peers, List<IceServer> iceServers, int viewerCount) {}
     public record Viewer(UUID id, String offer, boolean paused, List<IceServer> iceServers) {}
 }

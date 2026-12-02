@@ -81,7 +81,7 @@ public class LectureSummaryService {
 
     private LectureSummary build(LiveSession session) {
         UUID sessionId = session.id();
-        List<SessionParticipant> participants = sessions.listParticipants(sessionId);
+        List<SessionParticipant> participants = sessions.attendanceByPerson(sessionId);
         List<StudentQuestion> unanswered = summaries.unansweredQuestions(sessionId);
         long durationSeconds = Duration.between(session.startedAt(), session.endedAt()).getSeconds();
         long activeDurationSeconds = session.activeDurationSeconds();

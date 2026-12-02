@@ -4,6 +4,8 @@ import {
   Monitor,
   Pause,
   PenLine,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   QrCode,
   Square,
@@ -40,16 +42,22 @@ import {
   DropdownMenuTrigger
 } from "../shared/ui/dropdown-menu";
 import { ConfirmActionButton } from "./ConfirmActionButton";
-import { Button } from "../shared/ui/button";
+import { Button, IconButton } from "../shared/ui/button";
 import { SessionGroups } from "./SessionGroups";
 import { ScreenShareControls } from "./ScreenShareControls";
 import { ProjectorSetup } from "./ProjectorSetup";
 import { openProjectionWindow } from "../app/projection/browserProjection";
 import { screenShare } from "../app/sharing/screenShare";
 
+import { LectureExportButton } from "./LectureExportButton";
+import type { LiveAnnotations } from "../shared/lib/drawStrokes";
+
 interface PresenterTopbarProps {
+  annotations: LiveAnnotations;
   courseId: string;
   session: LiveSession;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
   drawing: boolean;
   pausePending: boolean;
   resumePending: boolean;
@@ -70,6 +78,9 @@ interface PresenterTopbarProps {
 export function PresenterTopbar({
   courseId,
   session,
+  annotations,
+  panelOpen,
+  onTogglePanel,
   drawing,
   pausePending,
   resumePending,
@@ -245,6 +256,13 @@ export function PresenterTopbar({
                   <PenLine />
                   Рисование
                 </DropdownMenuCheckboxItem>
+                <LectureExportButton
+                  menuItem
+                  courseId={courseId}
+                  deckId={session.deckId}
+                  title={session.lectureTitle}
+                  annotations={annotations}
+                />
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>На проекторе</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -298,9 +316,7 @@ export function PresenterTopbar({
                 Пауза
               </Button>
             )}
-            <div
-              className={`presenter-finish-actions${commandsBlocked ? " presenter-finish-actions--retry" : ""}`}
-            >
+            <div className="presenter-finish-actions">
               <ConfirmActionButton
                 title="Завершить лекцию?"
                 description="Показ на проекторе и у студентов закончится. Данные останутся в итогах занятия. Продолжить это занятие будет нельзя."
@@ -319,6 +335,20 @@ export function PresenterTopbar({
                   Повторить сверку
                 </Button>
               )}
+              <IconButton
+                type="button"
+                className="presenter-panel-toggle"
+                label={panelOpen ? "Свернуть панель занятия" : "Развернуть панель занятия"}
+                aria-controls="presenter-side"
+                aria-expanded={panelOpen}
+                onClick={onTogglePanel}
+              >
+                {panelOpen ? (
+                  <PanelRightClose aria-hidden="true" />
+                ) : (
+                  <PanelRightOpen aria-hidden="true" />
+                )}
+              </IconButton>
             </div>
           </>
         )}

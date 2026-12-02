@@ -103,10 +103,8 @@ export function SummaryParticipants({ summary }: { summary: LectureSummary }) {
               </tr>
             </thead>
             <tbody>
-              {visible.map((participant, index) => (
-                <tr
-                  key={`${participant.personId}-${participant.channelType}-${participant.joinedAt}-${index}`}
-                >
+              {visible.map((participant) => (
+                <tr key={participant.personId}>
                   <td data-label="Участник">
                     <div className="report-participants__identity">
                       <strong>{participant.displayName?.trim() || "Участник без имени"}</strong>
@@ -155,8 +153,8 @@ export function SummaryParticipants({ summary }: { summary: LectureSummary }) {
         }
       />
       <p className="muted report-method-note">
-        Показаны сохранённые подключения, включая вышедших и исключённых участников. Один человек
-        мог подключаться несколькими способами. «Последняя связь» — получение данных, обычно с
+        Повторные входы с одним аккаунтом объединены. Гость, который вошёл с другого устройства без
+        аккаунта, может отображаться отдельно. «Последняя связь» — получение данных, обычно с
         точностью около 40 секунд. «До конца занятия» — получено его завершение. Для старых
         подключений время могло не сохраниться.
       </p>

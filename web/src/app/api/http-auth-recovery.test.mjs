@@ -110,3 +110,17 @@ test("an old retry response cannot clear an account installed while it was in fl
     false
   );
 });
+
+test("an account change cancels a stale request before a retry", async () => {
+  setStoredAuth({ accessToken: "first", accountId: "student" });
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    invalidatePendingAuthRefresh();
+    setStoredAuth({ accessToken: "second", accountId: "teacher" });
+    return response(401);
+  };
+  await assert.rejects(apiFetch("/profile"), { name: "RefreshSupersededError" });
+  assert.equal(calls, 1);
+  assert.equal(getStoredAuth().accountId, "teacher");
+});
